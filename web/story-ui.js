@@ -1,10 +1,12 @@
 import { Dialogue, getStory, SPEAKERS } from './story.js';
 import { createNarrator } from './narrator.js';
 import { drawStoryEffects } from './story-effects.js';
+import { createSeriesPlayer } from './series-player.js';
 
 export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reducedMotion, storage }) {
   root.innerHTML = `
-    <header class="story-heading"><span id="story-caption"></span><span id="story-count"></span></header>
+    <header class="story-heading"><span id="story-caption"></span><button type="button" class="story-series" hidden>Сцена из сериала</button><span id="story-count"></span></header>
+    <section class="series-panel" aria-label="Кат-сцена из сериала" hidden></section>
     <div class="story-stage" aria-hidden="true">
       <div class="story-light"></div>
       <canvas class="story-props" width="720" height="280"></canvas>
@@ -24,7 +26,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
   const actors = [...root.querySelectorAll('.story-actor')];
   const nextButton = find('.story-next');
   let dialogue = null, finish = null, time = 0, lineTime = 0, actorIds = [], siblings = [], endLabel = '', exitScene = onMap;
-  let theme = '', voiceSignature = '';
+  let theme = '', voiceSignature = '', clipKey = '';
   const reactions = { think: '?', surprise: '!', worry: '…', happy: '★', ready: '!' };
   const narrator = createNarrator({ storage, onChange: () => renderVoice() });
   function renderVoice() {
@@ -60,8 +62,14 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
   window.addEventListener('blur', () => narrator.stop());
   document.addEventListener('visibilitychange', () => { if (document.hidden) narrator.stop(); });
   renderVoice();
+  const seriesPlayer = createSeriesPlayer({ root: find('.series-panel'), storage,
+    onOpen: () => { narrator.stop(); root.classList.add('series-mode'); root.setAttribute('aria-labelledby', 'series-title'); },
+    onReturn: () => { root.classList.remove('series-mode'); root.setAttribute('aria-labelledby', 'story-name'); nextButton.focus({ preventScroll: true }); tick(0); },
+    onComplete: complete });
+  find('.story-series').addEventListener('click', () => seriesPlayer.open(clipKey));
 
   function close() {
+    seriesPlayer.close(); root.classList.remove('series-mode'); root.setAttribute('aria-labelledby', 'story-name');
     narrator.stop();
     dialogue = null; finish = null; root.hidden = true;
     cabinet.classList.remove('story-mode');
@@ -91,7 +99,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
       -frame.anchor * scale, -frame.baseline * scale, frame.width * scale, frame.height * scale);
     ctx.restore();
   }
-  function renderLine() {
+  function renderLine(read = true) {
     const line = dialogue.line;
     lineTime = 0;
     if (!actorIds.includes(line.speaker)) actorIds[dialogue.index % 2] = line.speaker;
@@ -106,11 +114,11 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
       actor.querySelector('.story-reaction').textContent = speaking ? reactions[line.mood] : '';
     });
     root.dataset.cue = line.cue ?? (line.mood === 'ready' ? 'challenge' : 'idle');
-    narrator.speak(line);
+    if (read) narrator.speak(line);
     tick(0);
   }
   function tick(dt) {
-    if (!dialogue || document.hidden || !document.hasFocus()) return;
+    if (!dialogue || seriesPlayer.active || document.hidden || !document.hasFocus()) return;
     time += dt; lineTime += dt; dialogue.tick(dt);
     find('.story-text').textContent = dialogue.visible;
     nextButton.textContent = !dialogue.revealed ? 'Показать реплику' : dialogue.index === dialogue.lines.length - 1 ? endLabel : 'Далее →';
@@ -143,7 +151,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
     else if (['Enter', 'Space'].includes(event.code) && (!event.target.closest('button,select,input,summary') || event.target.closest('.story-next'))) {
       event.preventDefault(); if (!event.repeat) next();
     } else if (event.key === 'Tab') {
-      const buttons = [...root.querySelectorAll('button,select,input,summary')].filter(el => !el.disabled && el.getClientRects().length);
+      const buttons = [...root.querySelectorAll('button,select,input,summary,video')].filter(el => !el.matches(':disabled') && el.getClientRects().length);
       const index = buttons.indexOf(document.activeElement);
       event.preventDefault(); buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
     }
@@ -153,6 +161,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
     open({ level, phase, hero, onComplete, backdrop, scene: suppliedScene, onExit, exitLabel, nextLabel }) {
       close();
       const story = suppliedScene ?? getStory(level.id, phase, hero);
+      clipKey = story.clip ?? ''; find('.story-series').hidden = !clipKey;
       dialogue = new Dialogue(story.lines, reducedMotion); finish = onComplete; time = 0;
       exitScene = onExit ?? onMap;
       theme = story.theme ?? (level?.id === 'dojo' ? 'arcade' : ''); root.dataset.theme = theme;
@@ -171,7 +180,9 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
       siblings = [...cabinet.children].filter(el => el !== root).map(el => [el, el.inert]);
       for (const [el] of siblings) el.inert = true;
       root.hidden = false; cabinet.classList.add('story-mode'); clearInput();
-      nextButton.focus({ preventScroll: true }); renderLine();
+      const hasVideo = seriesPlayer.available(clipKey);
+      nextButton.focus({ preventScroll: true }); renderLine(!hasVideo);
+      if (hasVideo) seriesPlayer.open(clipKey);
       root.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     },
   };

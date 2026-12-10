@@ -95,6 +95,7 @@ export function getStory(levelId, phase, hero = 'dipper') {
   const scene = scenes[levelId];
   if (!scene || !['intro', 'outro'].includes(phase)) throw new RangeError('Unknown story scene');
   return {
+    clip: levelId === 'dojo' && phase === 'intro' ? 'fighters' : null,
     caption: phase === 'intro' ? scene.caption : 'ПРОДОЛЖЕНИЕ ИСТОРИИ',
     lines: scene[phase].map(entry => ({ ...entry,
       speaker: entry.speaker === '$hero' ? hero : entry.speaker,

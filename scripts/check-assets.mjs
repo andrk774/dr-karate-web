@@ -9,7 +9,7 @@ for (const [key, data] of Object.entries(manifest)) {
   assert.equal(png.readUInt32BE(16), data.width, `PNG width: ${key}`);
   assert.equal(png.readUInt32BE(20), data.height, `PNG height: ${key}`);
 }
-for (const file of ['narrator.js', 'adventure-story.js', 'story-effects.js']) {
+for (const file of ['narrator.js', 'adventure-story.js', 'story-effects.js', 'series-player.js', 'series-clips.js']) {
   assert.ok((await stat(new URL(file, root))).size > 0, `Empty resource: ${file}`);
 }
 const required = [];

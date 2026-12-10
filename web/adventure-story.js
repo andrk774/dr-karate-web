@@ -6,7 +6,7 @@ const line = (speaker, text, mood = 'think', cue = 'idle') => ({ speaker, name: 
 // and Dungeons, Dungeons & More Dungeons (2x13). No episode dialogue copied.
 export function getAdventureStory(mode, phase, { hero = 'dipper', enemy } = {}) {
   if (!['dipper', 'mabel'].includes(hero)) hero = 'dipper';
-  const scene = { theme: mode, caption: mode === 'pinball' ? 'ХИЖИНА ЧУДЕС · СТАРЫЙ АВТОМАТ' : 'ХИЖИНА ЧУДЕС · ИГРОВОЙ СТОЛ',
+  const scene = { theme: mode, clip: phase === 'intro' ? mode : null, caption: mode === 'pinball' ? 'ХИЖИНА ЧУДЕС · СТАРЫЙ АВТОМАТ' : 'ХИЖИНА ЧУДЕС · ИГРОВОЙ СТОЛ',
     label: mode === 'pinball' ? 'Террор перекати-поле' : 'Подземелья и кубики' };
   if (mode === 'pinball' && phase === 'intro') scene.lines = [
     line('dipper', 'На автомате предупреждение: «Не наклонять». Даже для Гравити Фолз буквы выглядят подозрительно сердитыми.', 'worry', 'cabinet'),

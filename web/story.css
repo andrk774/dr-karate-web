@@ -44,3 +44,15 @@
 .story-volume{vertical-align:middle;max-width:100%;accent-color:#254b40}
 @keyframes story-challenge{0%{transform:scale(1.6) rotate(-16deg)}100%{transform:scale(1) rotate(9deg)}}
 @media(max-width:600px){.story-voice-selects{grid-template-columns:1fr}.story-voice-status{flex-basis:100%}.story[data-theme] .story-actor{width:35%}}
+.story-heading{align-items:center;flex-wrap:wrap}.story-heading #story-count{margin-left:auto}
+.story-series{padding:7px 10px;border:1px solid #e3c78c;border-radius:4px;color:#ffe4a9;background:#263b3b;font:600 12px system-ui;cursor:pointer}
+.series-mode>.story-stage,.series-mode>.story-card{display:none}.series-mode .story-series,.series-mode #story-count{display:none}
+.series-panel{padding:22px;background:#17242c;color:#f4e8cb}.series-panel h2{font:700 26px/1.3 system-ui;margin:8px 0 14px}.series-panel p{font:15px/1.5 system-ui}
+.series-panel .eyebrow{color:#d8b975;font-size:12px;letter-spacing:1px}.series-video{width:100%;max-height:65dvh;background:#090e13;aspect-ratio:16/9;border:1px solid #65726c;border-radius:6px}
+.series-file-label{display:grid;gap:10px;font:600 14px/1.5 system-ui;margin-top:18px}.series-file{font:14px system-ui;max-width:100%}.series-file::file-selector-button{padding:12px;border:1px solid #c6ad75;border-radius:4px;background:#efe1bb;color:#1d302a;margin-right:12px}
+.series-panel .series-local-note{font-size:12px;color:#b7c4c6}.series-range{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px;margin:18px 0;border:1px solid #6c7d80;border-radius:5px}.series-range legend{font:600 13px system-ui;padding:0 8px}
+.series-range label{display:grid;gap:6px;font:13px system-ui;flex:1;min-width:130px}.series-range input{width:100%;min-width:0;padding:10px;background:#f2e7cc;color:#19352b;border:1px solid #a9aa8b;border-radius:4px;font:16px monospace}
+.series-panel button{min-height:44px;padding:10px 14px;border:1px solid #a8b7ab;border-radius:4px;background:#304b43;color:#fff1ca;font:600 13px system-ui;cursor:pointer}.series-panel :disabled{opacity:.55;cursor:default}
+.series-panel :focus-visible,.story-series:focus-visible{outline:3px solid #f1c56a;outline-offset:3px}.series-controls{display:flex;flex-wrap:wrap;gap:10px}.series-controls .series-play{background:#e0bf75;color:#1f332a}
+.series-panel small{display:block;margin-top:15px;font:12px/1.5 system-ui;color:#c0cbca}
+@media(max-width:600px){.series-panel{padding:16px 12px}.series-panel h2{font-size:22px}.series-range{padding:12px}.series-controls button{flex:1;min-width:130px}.story-series{font-size:11px}}
