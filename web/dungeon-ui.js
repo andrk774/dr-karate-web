@@ -1,8 +1,8 @@
 import { Dungeon, DUNGEON_HEROES, ROOMS } from './dungeon.js';
 
-export function createDungeonUI({ root, storage, drawPortrait, onExit }) {
+export function createDungeonUI({ root, storage, drawPortrait, onExit, playScene }) {
   const game = new Dungeon({ storage });
-  let busy = false;
+  let busy = false, active = false, actionTimer;
   root.innerHTML = `
     <header class="mode-heading"><div><p class="eyebrow">ДНЕВНИК · ПОШАГОВОЕ ПРИКЛЮЧЕНИЕ</p><h2>Подземелья и кубики</h2></div><button class="mode-back">Главное меню</button></header>
     <div class="dungeon-lobby"><p>Под Хижиной Чудес открылась древняя дверь. Пройди пять комнат, найди ключ у Доктора Карате и выберись на поверхность.</p><p>Выбери героя для нового похода:</p><div class="dungeon-heroes"></div></div>
@@ -26,8 +26,15 @@ export function createDungeonUI({ root, storage, drawPortrait, onExit }) {
     const canvas = document.createElement('canvas'); canvas.width = 110; canvas.height = 100; canvas.setAttribute('aria-hidden', 'true');
     const text = document.createElement('span'), title = document.createElement('strong'), note = document.createElement('small');
     title.textContent = hero.name; note.textContent = `${hero.skill}: ${hero.detail}`; text.append(title, note); button.append(canvas, text);
-    button.onclick = () => { game.start(id); render(); $('.dungeon-room h3').focus({ preventScroll: true }); };
+    button.onclick = () => { if (busy) return; game.start(id); scene('intro'); };
     $('.dungeon-heroes').append(button);
+  }
+  function scene(phase) {
+    busy = true; render();
+    playScene(phase, { hero: game.state.hero, enemy: game.room?.enemy }, () => {
+      if (!active) return;
+      busy = false; render(); $('.dungeon-room h3').focus({ preventScroll: true });
+    });
   }
   function action(label, note, run, disabled = false, id = '') {
     const button = document.createElement('button'); button.disabled = disabled || busy;
@@ -36,9 +43,13 @@ export function createDungeonUI({ root, storage, drawPortrait, onExit }) {
     strong.textContent = label; small.textContent = note; button.append(strong, small);
     button.onclick = () => {
       if (busy) return;
+      const before = game.state.phase;
       if (!run()) return;
       busy = true; render();
-      setTimeout(() => {
+      actionTimer = setTimeout(() => {
+        if (!active) return;
+        if (before === 'route' && game.state.phase === 'combat') { scene('encounter'); return; }
+        if (['won', 'lost'].includes(game.state.phase)) { scene(game.state.phase); return; }
         busy = false; render();
         if (!root.hidden) {
           const replacement = id && root.querySelector(`[data-dungeon-action="${id}"]:not(:disabled)`);
@@ -49,6 +60,7 @@ export function createDungeonUI({ root, storage, drawPortrait, onExit }) {
     $('.dungeon-actions').append(button);
   }
   function render() {
+    root.setAttribute('aria-busy', String(busy));
     const s = game.state, ended = s && ['won', 'lost'].includes(s.phase);
     $('.dungeon-lobby').hidden = !!s && !ended; $('.dungeon-run').hidden = !s;
     root.querySelectorAll('[data-dungeon-hero]').forEach(b => drawPortrait(b.querySelector('canvas'), b.dataset.dungeonHero));
@@ -96,5 +108,8 @@ export function createDungeonUI({ root, storage, drawPortrait, onExit }) {
     const log = $('.dungeon-journal ol'); log.replaceChildren();
     for (const line of s.log.slice().reverse()) { const li = document.createElement('li'); li.textContent = line; log.append(li); }
   }
-  return { open: render };
+  return {
+    open() { active = true; busy = false; render(); },
+    close() { active = false; busy = false; clearTimeout(actionTimer); },
+  };
 }

@@ -1,8 +1,9 @@
 import { Pinball, BUMPERS, TARGETS, TABLE_WALLS, PINBALL_GOAL } from './pinball.js';
 
-export function createPinballUI({ root, storage, onExit }) {
+export function createPinballUI({ root, storage, onExit, playScene }) {
   const key = 'dr-karate-pinball-best-v1';
   let best = 0, saved = !!storage, active = false, last = 0, toast = '', toastUntil = 0, previousStatus = '', animation = 0;
+  let introSeen = false, endingShown = false;
   const keys = new Set(), pointers = new Map();
   try { const n = Number(storage?.getItem(key)); if (Number.isSafeInteger(n) && n >= 0 && n < 1000000) best = n; } catch { saved = false; }
   root.innerHTML = `<header class="mode-heading"><div><p class="eyebrow">ГРАВИТИ ФОЛЗ · ВЕСТЕРН-ПИНБОЛ</p><h2>Террор перекати-поле</h2></div><button class="mode-back">Главное меню</button></header>
@@ -24,7 +25,7 @@ export function createPinballUI({ root, storage, onExit }) {
   function clearInput() { keys.clear(); pointers.clear(); root.querySelectorAll('[data-flipper]').forEach(b => b.classList.remove('pressed')); }
   function pause(value) { game.pause(value); clearInput(); render(); }
   function launch() {
-    if (['won', 'lost'].includes(game.phase)) game.reset();
+    if (['won', 'lost'].includes(game.phase)) { game.reset(); endingShown = false; }
     game.launch(); $('.pinball-playfield').scrollIntoView({ block: 'start', behavior: 'instant' }); canvas.focus({ preventScroll: true }); render();
   }
   $('.mode-back').onclick = onExit; $('.pinball-launch').onclick = launch;
@@ -100,10 +101,20 @@ export function createPinballUI({ root, storage, onExit }) {
   function frame(now) {
     if (!active) return;
     const input = { left: keys.has('left') || [...pointers.values()].includes('left'), right: keys.has('right') || [...pointers.values()].includes('right') };
-    game.update(Math.min((now - last) / 1000, .05), input); last = now; render(); animation = requestAnimationFrame(frame);
+    game.update(Math.min((now - last) / 1000, .05), input); last = now; render();
+    if (game.phase === 'won' && !endingShown) {
+      endingShown = true; active = false; clearInput();
+      playScene('won', {}, () => { activate(); $('.pinball-launch').focus({ preventScroll: true }); }); return;
+    }
+    animation = requestAnimationFrame(frame);
   }
+  function activate() { if (active) return; active = true; last = performance.now(); render(); animation = requestAnimationFrame(frame); }
   return {
-    open() { if (active) return; active = true; last = performance.now(); render(); animation = requestAnimationFrame(frame); },
+    open() {
+      if (introSeen) { activate(); return; }
+      render();
+      playScene('intro', {}, () => { introSeen = true; activate(); $('.pinball-launch').focus({ preventScroll: true }); });
+    },
     close() { active = false; cancelAnimationFrame(animation); pause(true); },
   };
 }

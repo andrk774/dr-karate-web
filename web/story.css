@@ -1,4 +1,4 @@
-.story-mode .screen,.story-mode .campaign-map,.story-mode .touch-controls,.story-mode .extra-modes{display:none!important}
+.story-mode .screen,.story-mode .campaign-map,.story-mode .touch-controls,.story-mode .extra-modes,.story-mode .dungeon,.story-mode .pinball{display:none!important}
 .story{background:#142d30;color:#fff2d1;width:100%;min-width:0}
 .story-heading{display:flex;justify-content:space-between;gap:12px;padding:14px 22px;font:700 11px/1.5 monospace;letter-spacing:1.7px;border-bottom:1px solid #bdc9a746}
 .story-stage{position:relative;height:280px;display:flex;justify-content:space-around;overflow:hidden;background:linear-gradient(#14252644,#182d4077),url('./assets/adventure/stages.png') center var(--story-position)/auto 300%;isolation:isolate}
@@ -26,3 +26,21 @@
 @keyframes story-light{to{opacity:.5}}
 @media(max-width:600px){.story-stage{height:220px}.story-heading{padding:12px;font-size:9px;letter-spacing:.8px}.story-card{padding:18px 16px}.story-card h2{font-size:19px}.story-text{font-size:17px;min-height:132px}.story-controls{gap:9px}.story-controls .story-next{width:100%;margin:0}.story-controls button{flex:1;font-size:13px}.story-reaction{font-size:27px}.story-scene-label{font-size:10px;max-width:95%;white-space:normal;text-align:center}}
 @media(prefers-reduced-motion:reduce){.story *{animation:none!important;transition:none!important}}
+.story-props{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:-1}
+.story[data-theme=pinball] .story-stage{background:linear-gradient(#443347,#bc7744 78%,#553626);background-blend-mode:normal}
+.story[data-theme=dungeon] .story-stage{background:radial-gradient(ellipse at 72% 90%,#aa7dd866,transparent 35%),linear-gradient(#19162e,#352d53)}
+.story[data-theme=arcade] .story-actor.speaking .story-reaction{animation:story-challenge .65s ease-out}
+.story[data-theme=dungeon][data-cue=summon] .story-actor:nth-of-type(3){filter:drop-shadow(0 0 12px #c998ff)}
+.story-actor[data-character=mabel] .story-reaction{color:#ffb5e9}
+.story-actor[data-character=dr-karate] .story-reaction{color:#ffa489}
+.voice-speaking .story-actor.speaking .story-reaction{text-shadow:0 0 12px #ffdb77,2px 3px #183126}
+.story-audio{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #8b795940}
+.story-audio button{min-height:42px;padding:8px 12px;border:1px solid #6a7967;border-radius:4px;background:#e5dcc3;color:#243c34;font:600 13px system-ui;cursor:pointer}
+.story-audio button:disabled{opacity:.6;cursor:default}.story-audio button:focus-visible{outline:3px solid #a54936;outline-offset:2px}
+.story-voice-status{font:12px/1.5 system-ui;flex:1;min-width:180px;color:#465a4c}
+.story-voice-settings{font:13px/1.5 system-ui;margin-top:12px}.story-voice-settings summary{cursor:pointer;padding:6px 0}.story-voice-settings p{margin:6px 0 12px}
+.story-voice-selects{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.story-voice-selects label{display:grid;gap:4px;min-width:0}
+.story-voice-selects select{width:100%;min-width:0;padding:8px;font:13px system-ui;background:#fff7e3;color:#243c34;border:1px solid #a69b7b;border-radius:4px}
+.story-volume{vertical-align:middle;max-width:100%;accent-color:#254b40}
+@keyframes story-challenge{0%{transform:scale(1.6) rotate(-16deg)}100%{transform:scale(1) rotate(9deg)}}
+@media(max-width:600px){.story-voice-selects{grid-template-columns:1fr}.story-voice-status{flex-basis:100%}.story[data-theme] .story-actor{width:35%}}

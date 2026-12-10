@@ -11,11 +11,14 @@ try {
   page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   const ready = async p => { await p.goto(url); await p.waitForFunction(() => !document.querySelector('#dungeon-start').disabled); };
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('dr-karate-dungeon-v1')));
+  const skip = async p => { if (await p.locator('#story').isVisible()) await p.click('.story-skip'); };
   const click = async id => {
     const button = page.locator(`[data-dungeon-action="${id}"]`);
-    await button.click(); await page.waitForFunction(() => document.querySelector('.dungeon-actions button:not(:disabled)') || document.querySelector('.dungeon-actions').children.length === 0);
+    await button.click(); await page.waitForFunction(() => !document.querySelector('#story').hidden || document.querySelector('#dungeon').getAttribute('aria-busy') === 'false');
+    await skip(page);
   };
   await ready(page); await page.click('#dungeon-start'); await page.click('[data-dungeon-hero="mabel"]');
+  await skip(page);
   await click('gate'); assert.equal((await state()).phase, 'combat');
   await page.waitForTimeout(250); const before = await state(); await page.waitForTimeout(250); assert.deepEqual(await state(), before, 'Turns wait for input');
   await click('guard'); const saved = await state();
@@ -37,9 +40,11 @@ try {
   assert.equal((await state()).phase, 'won'); assert.match(await page.locator('.dungeon-room h3').textContent(), /Ключ найден/);
   await page.locator('#dungeon').screenshot({ path: '.qa/dungeon-win.png' });
   await page.click('[data-dungeon-hero="dipper"]'); assert.equal((await state()).hero, 'dipper');
+  await skip(page);
   await click('gate'); await click('skill'); assert.equal((await state()).energy, 2);
   await page.click('#dungeon .mode-back'); assert.equal(await page.locator('#menu').isVisible(), true);
   await page.click('#pinball-start');
+  await skip(page);
   const instrument = async p => p.evaluate(async () => {
     const { Pinball } = await import('./pinball.js'); const original = Pinball.prototype.update;
     Pinball.prototype.update = function (...args) { window.testPinball = this; return original.apply(this, args); };
@@ -59,6 +64,7 @@ try {
     }
   });
   await page.waitForFunction(() => document.querySelector('.pinball-status').textContent.includes('Шериф побеждён'));
+  await page.locator('#story').waitFor({ state: 'visible' }); await skip(page);
   assert.ok(Number(await page.evaluate(() => localStorage.getItem('dr-karate-pinball-best-v1'))) >= 3000);
   await page.click('.pinball-launch');
   for (let i = 0; i < 3; i++) {
@@ -66,16 +72,17 @@ try {
     if (i < 2) await page.click('.pinball-launch');
   }
   await page.waitForFunction(() => document.querySelector('.pinball-status').textContent.includes('закончились'));
-  await ready(page); await page.click('#pinball-start'); assert.match(await page.locator('.pinball-best').textContent(), /3\d\d\d/);
+  await ready(page); await page.click('#pinball-start'); await skip(page); assert.match(await page.locator('.pinball-best').textContent(), /3\d\d\d/);
   await page.click('#pinball .mode-back'); await page.click('#campaign-start'); assert.equal(await page.locator('#campaign-map').isVisible(), true);
   await page.click('#map-menu'); await page.click('#start'); await page.waitForTimeout(2400); assert.equal(await page.locator('#hud').isVisible(), true);
 
   const mobile = await browser.newPage({ ...devices['iPhone 13'], defaultBrowserType: undefined, reducedMotion: 'reduce' });
   mobile.on('pageerror', e => errors.push(e.message));
-  await ready(mobile); await mobile.click('#dungeon-start'); await mobile.click('[data-dungeon-hero="mabel"]'); await mobile.click('[data-dungeon-action="gate"]');
+  await ready(mobile); await mobile.click('#dungeon-start'); await mobile.click('[data-dungeon-hero="mabel"]'); await skip(mobile); await mobile.click('[data-dungeon-action="gate"]');
+  await mobile.locator('#story').waitFor({ state: 'visible' }); await skip(mobile);
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await mobile.locator('#dungeon').screenshot({ path: '.qa/dungeon-mobile.png' });
-  await mobile.click('#dungeon .mode-back'); await mobile.click('#pinball-start'); await instrument(mobile); await mobile.click('.pinball-launch');
+  await mobile.click('#dungeon .mode-back'); await mobile.click('#pinball-start'); await skip(mobile); await instrument(mobile); await mobile.click('.pinball-launch');
   await mobile.locator('.pinball-controls').scrollIntoViewIfNeeded();
   const left = await mobile.locator('[data-flipper="left"]').boundingBox(), right = await mobile.locator('[data-flipper="right"]').boundingBox();
   const cdp = await mobile.context().newCDPSession(mobile);

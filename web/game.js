@@ -5,6 +5,7 @@ import { loadWorldArt, drawWorldBackground, drawWorldObjects } from './world.js'
 import { createDungeonUI } from './dungeon-ui.js';
 import { createPinballUI } from './pinball-ui.js';
 import { createStoryUI } from './story-ui.js';
+import { getAdventureStory } from './adventure-story.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('game');
@@ -155,10 +156,20 @@ function drawPortrait(target, id, flipped = false) {
     target.width / 2 - f.anchor * scale, target.height * .95 - f.baseline * scale, f.width * scale, f.height * scale);
   c.restore();
 }
-const dungeonUI = createDungeonUI({ root: $('dungeon'), storage, drawPortrait, onExit: showMenu });
-const pinballUI = createPinballUI({ root: $('pinball'), storage, onExit: showMenu });
+const dungeonUI = createDungeonUI({ root: $('dungeon'), storage, drawPortrait, onExit: showMenu,
+  playScene: (phase, options, done) => playAdventureStory('dungeon', phase, options, done) });
+const pinballUI = createPinballUI({ root: $('pinball'), storage, onExit: showMenu,
+  playScene: (phase, options, done) => playAdventureStory('pinball', phase, options, done) });
 const storyUI = createStoryUI({ root: $('story'), cabinet: $('arcade'), artById,
-  onMap: showMap, clearInput, reducedMotion });
+  onMap: showMap, clearInput, reducedMotion, storage });
+
+function playAdventureStory(adventure, phase, options, done) {
+  if (mode !== adventure) return;
+  game.paused = true; clearInput(); syncMusic();
+  storyUI.open({ scene: getAdventureStory(adventure, phase, options), onExit: showMenu, exitLabel: 'Главное меню',
+    nextLabel: phase === 'intro' ? 'В приключение →' : phase === 'encounter' ? 'Начать бой →' : 'К итогу →',
+    onComplete: () => { game.paused = false; done?.(); syncMusic(); } });
+}
 
 function playStory(phase, onComplete) {
   game.paused = true; clearInput(); syncMusic();
@@ -171,6 +182,7 @@ function playStory(phase, onComplete) {
 
 function closeExtraModes() {
   storyUI.close();
+  dungeonUI.close();
   pinballUI.close();
   $('dungeon').hidden = true; $('pinball').hidden = true;
   $('arcade').classList.remove('dungeon-mode', 'pinball-mode');
@@ -185,8 +197,10 @@ function showExtraMode(name) {
   $('pause').disabled = true; $(name).hidden = false;
   $('scene-label').textContent = name === 'dungeon' ? 'ПОДЗЕМЕЛЬЯ И КУБИКИ' : 'ТЕРРОР ПЕРЕКАТИ-ПОЛЕ';
   (name === 'dungeon' ? dungeonUI : pinballUI).open();
-  $(name).querySelector('.mode-back').focus({ preventScroll: true });
-  $(name).scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (!storyUI.active) {
+    $(name).querySelector('.mode-back').focus({ preventScroll: true });
+    $(name).scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   syncMusic();
 }
 
