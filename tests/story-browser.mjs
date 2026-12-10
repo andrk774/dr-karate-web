@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+const { chromium, devices } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({ headless: true });
+const url = process.env.GAME_URL || 'http://127.0.0.1:4173/';
+await mkdir(new URL('../.qa/', import.meta.url), { recursive: true });
+const errors = [];
+const watch = page => {
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+};
+try {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1050 } }); watch(page);
+  await page.goto(url); await page.locator('#campaign-start').click();
+  await page.evaluate(async () => {
+    const { AdventureGame } = await import('./campaign.js');
+    const original = AdventureGame.prototype.update;
+    AdventureGame.prototype.update = function(...args) { window.storyGame = this; return original.apply(this, args); };
+  });
+  await page.click('[data-hero="rumble"]'); await page.click('#play-level');
+  await page.waitForFunction(() => window.storyGame);
+  assert.equal(await page.locator('#story').isVisible(), true);
+  assert.equal(await page.locator('#screen').isVisible(), false);
+  const frozen = await page.evaluate(() => [storyGame.phaseTime, storyGame.fighters[0].x]);
+  await page.keyboard.down('d'); await page.waitForTimeout(400); await page.keyboard.up('d');
+  assert.deepEqual(await page.evaluate(() => [storyGame.phaseTime, storyGame.fighters[0].x]), frozen);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#story-count').textContent(), '1 / 4');
+  assert.equal(await page.locator('.story-next').textContent(), 'Далее →');
+  const imageBefore = await page.locator('.story-actor canvas').first().evaluate(c => c.toDataURL());
+  await page.waitForTimeout(430);
+  assert.notEqual(await page.locator('.story-actor canvas').first().evaluate(c => c.toDataURL()), imageBefore);
+  await page.locator('#story').screenshot({ path: '.qa/story-desktop.png' });
+  await page.keyboard.press('Enter'); assert.equal(await page.locator('#story-name').textContent(), 'Мэйбл');
+  await page.keyboard.press('Tab'); assert.equal(await page.locator('.story-skip').evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Shift+Tab');
+  // Reveal and advance all remaining lines, including the selected hero.
+  for (let i = 0; i < 4; i++) await page.locator('.story-next').click();
+  assert.equal(await page.locator('#story-name').textContent(), 'Рамбл');
+  await page.locator('.story-next').click();
+  assert.match(await page.locator('.story-text').textContent(), /Первый уровень/);
+  await page.locator('.story-next').click();
+  await page.waitForFunction(() => storyGame.phase === 'fight');
+  assert.equal(await page.locator('#story').isVisible(), false);
+  assert.equal(await page.evaluate(() => storyGame.paused), false);
+  assert.equal(await page.locator('#pause-menu').isVisible(), false);
+  // A real victory enters the ending and commits progress before it is dismissed.
+  await page.evaluate(() => storyGame.finishLevel(0));
+  assert.equal(await page.locator('#story').isVisible(), true);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('dr-karate-campaign-v1')).bestPages[0]), 0);
+  await page.click('.story-map');
+  assert.equal(await page.locator('.map-node[data-level="1"]').isEnabled(), true);
+  await page.click('#play-level'); await page.keyboard.press('Escape');
+  await page.waitForFunction(() => storyGame.phase === 'fight');
+  await page.evaluate(() => storyGame.finishLevel(0)); await page.click('.story-skip');
+  assert.equal(await page.locator('#result').isVisible(), true);
+  await page.click('#back-menu'); await page.click('#map-menu'); await page.click('#start');
+  assert.equal(await page.locator('#story').isVisible(), false);
+
+  const mobile = await browser.newPage({ ...devices['iPhone 13'], reducedMotion: 'reduce' }); watch(mobile);
+  await mobile.goto(url); await mobile.locator('#campaign-start').tap();
+  await mobile.locator('[data-hero="mabel"]').tap(); await mobile.locator('#play-level').tap();
+  assert.equal(await mobile.locator('.story-next').textContent(), 'Далее →');
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await mobile.locator('.touch-controls').isVisible(), false);
+  await mobile.locator('.story-next').tap(); assert.equal(await mobile.locator('#story-name').textContent(), 'Мэйбл');
+  await mobile.locator('#story').screenshot({ path: '.qa/story-mobile.png' });
+  await mobile.locator('.story-map').tap(); assert.equal(await mobile.locator('#campaign-map').isVisible(), true);
+  await mobile.locator('#play-level').tap();
+  assert.equal(await mobile.locator('#story-count').textContent(), '1 / 4', 'returning to map restarts scene');
+  await mobile.locator('.story-skip').tap(); await mobile.waitForTimeout(2300);
+  assert.equal(await mobile.locator('.touch-controls').isVisible(), true);
+  await mobile.reload(); await mobile.locator('#campaign-start').tap(); await mobile.locator('#play-level').tap();
+  assert.equal(await mobile.locator('#story-count').textContent(), '1 / 4');
+  await page.bringToFront();
+  await page.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'dipper', bestPages: [3, 3, 3] })));
+  await page.reload(); await page.locator('#campaign-start').click(); await page.locator('#play-level').click();
+  assert.equal(await page.locator('#story-name').textContent(), 'Доктор Карате');
+  assert.ok(await page.locator('.story-stage').evaluate(el => el.style.backgroundImage.includes('data:image/png')));
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  assert.equal(await page.locator('#pause-menu').isVisible(), false, 'focus loss must not open pause over a dialogue');
+  await page.locator('#story').screenshot({ path: '.qa/story-dojo.png' });
+  await page.locator('.story-skip').click();
+  assert.equal(await page.locator('#pause-menu').isVisible(), false);
+  assert.deepEqual(errors, []);
+  console.log('Story browser QA passed: animation, reading controls, input isolation, skip, saved victories, mobile and reduced motion.');
+} finally { await browser.close(); }

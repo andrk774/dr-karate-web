@@ -25,6 +25,7 @@ try {
   assert.equal(await page.locator('[data-hero="mabel"]').getAttribute('aria-pressed'), 'true');
   await page.locator('#campaign-map').screenshot({ path: '.qa/campaign-map.png' });
   await page.click('#play-level');
+  await page.click('.story-skip');
   await page.waitForFunction(() => window.testAdventure?.phase === 'fight');
   assert.equal(await page.locator('#player-name').textContent(), 'МЭЙБЛ');
   await page.keyboard.down('d'); await page.waitForTimeout(1700); await page.keyboard.up('d');
@@ -48,6 +49,7 @@ try {
       return { phase: g.phase, pages: g.collected.size, maxX };
     });
     assert.equal(result.phase, 'levelEnd'); assert.equal(result.pages, 3); assert.ok(result.maxX > 640);
+    await page.click('.story-skip');
     await page.waitForFunction(() => !document.querySelector('#result').hidden);
     if (index === 5) {
       assert.equal(await page.locator('#result-title').textContent(), 'ГОРОД СПАСЁН!');
@@ -58,6 +60,7 @@ try {
       assert.equal(await page.locator(`.map-node[data-level="${index + 1}"]`).isEnabled(), true);
       if (index === 0) await page.click('[data-hero="dipper"]');
       await page.click(`.map-node[data-level="${index + 1}"]`); await page.click('#play-level');
+      await page.click('.story-skip');
       await page.waitForFunction(() => window.testAdventure?.phase === 'fight');
       await page.locator('#screen').screenshot({ path: `.qa/campaign-level-${index + 2}.png` });
     }
@@ -77,7 +80,7 @@ try {
   assert.equal(await page.locator('.map-node[data-level="5"]').isEnabled(), false);
   assert.match(await page.locator('#map-summary').textContent(), /4\/6/);
   assert.match(await page.locator('#brief-title').textContent(), /Ночной лес/);
-  await page.click('#play-level'); await page.waitForTimeout(2300);
+  await page.click('#play-level'); await page.click('.story-skip'); await page.waitForTimeout(2300);
   assert.equal(await page.locator('#level-title').textContent(), '5 / 6 · Ночной лес');
 
   const mobile = await browser.newPage({ ...devices['iPhone 13'], defaultBrowserType: undefined });
@@ -91,7 +94,7 @@ try {
     return board.right <= section.right && board.left >= section.left;
   }), 'Map board stays inside its mobile container');
   await mobile.screenshot({ path: '.qa/campaign-mobile-map.png', fullPage: true });
-  await mobile.tap('#play-level'); await mobile.waitForTimeout(2300);
+  await mobile.tap('#play-level'); await mobile.tap('.story-skip'); await mobile.waitForTimeout(2300);
   assert.equal(await mobile.locator('.touch-controls').isVisible(), true);
   await mobile.screenshot({ path: '.qa/campaign-mobile-level.png', fullPage: true });
   assert.deepEqual(errors, []);

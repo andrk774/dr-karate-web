@@ -9,6 +9,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./campaign.css">
+  <link rel="stylesheet" href="./story.css">
   <link rel="stylesheet" href="./dungeon.css">
   <link rel="stylesheet" href="./pinball.css">
   <script type="module" src="./game.js"></script>
@@ -30,6 +31,7 @@
         <div class="settings"><div class="segmented" role="group" aria-label="Время суток"><button id="day" class="selected" aria-pressed="true">День</button><button id="night" aria-pressed="false">Ночь</button></div><button class="sound" id="sound" aria-label="Включить звук" aria-pressed="false">♪ <span>Звук выкл.</span></button></div>
       </div>
 
+      <section id="story" class="story" role="dialog" aria-labelledby="story-name" aria-label="Сюжетная сцена" hidden></section>
       <section id="campaign-map" class="campaign-map" aria-label="Карта приключений" hidden>
         <div class="map-heading"><div><p class="eyebrow">ДНЕВНИК ПРИКЛЮЧЕНИЯ</p><h2>Добро пожаловать в Гравити Фолз</h2></div><button id="map-menu" class="map-close">Главное меню</button></div>
         <div class="hero-picker" role="group" aria-label="Выбор героя">

@@ -4,6 +4,7 @@ import { HEROES, LEVELS, CampaignProgress, AdventureGame } from './campaign.js';
 import { loadWorldArt, drawWorldBackground, drawWorldObjects } from './world.js';
 import { createDungeonUI } from './dungeon-ui.js';
 import { createPinballUI } from './pinball-ui.js';
+import { createStoryUI } from './story-ui.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('game');
@@ -117,10 +118,16 @@ function effect(event) {
     $('result-text').textContent = levelWon ? `${LEVELS[event.index].name} · Страницы дневника: ${event.pages}/3. ${progress.saved ? 'Прогресс сохранён.' : 'Прогресс доступен до закрытия страницы.'}` : 'Блокируй атаки и отвечай ударом. Уже открытые уровни остаются доступными.';
     $('restart').textContent = levelWon ? (final ? 'Карта приключений' : 'Следующий уровень') : 'Повторить уровень';
     $('back-menu').textContent = 'На карту';
-    $('result').hidden = false;
     $('pause').disabled = true;
-    $('restart').focus({ preventScroll: true });
     clearInput();
+    const showResult = () => {
+      game.paused = false;
+      $('result').hidden = false;
+      $('restart').focus({ preventScroll: true });
+      syncMusic();
+    };
+    if (levelWon) playStory('outro', showResult);
+    else showResult();
   }
   if (event.type === 'matchEnd') {
     $('result-title').textContent = event.winner === 0 ? 'ТВОЯ ПОБЕДА!' : 'ЕЩЁ ОДИН ШАНС';
@@ -150,8 +157,20 @@ function drawPortrait(target, id, flipped = false) {
 }
 const dungeonUI = createDungeonUI({ root: $('dungeon'), storage, drawPortrait, onExit: showMenu });
 const pinballUI = createPinballUI({ root: $('pinball'), storage, onExit: showMenu });
+const storyUI = createStoryUI({ root: $('story'), cabinet: $('arcade'), artById,
+  onMap: showMap, clearInput, reducedMotion });
+
+function playStory(phase, onComplete) {
+  game.paused = true; clearInput(); syncMusic();
+  let backdrop;
+  if (game.level.terrain === 3) {
+    background(); background(true); backdrop = canvas.toDataURL();
+  }
+  storyUI.open({ level: game.level, phase, hero: progress.hero, onComplete, backdrop });
+}
 
 function closeExtraModes() {
+  storyUI.close();
   pinballUI.close();
   $('dungeon').hidden = true; $('pinball').hidden = true;
   $('arcade').classList.remove('dungeon-mode', 'pinball-mode');
@@ -172,7 +191,7 @@ function showExtraMode(name) {
 }
 
 function artById(id) { return fighterArt.find(art => art.id === id); }
-function isActive() { return !['menu', 'matchEnd', 'levelEnd'].includes(game.phase); }
+function isActive() { return !storyUI.active && !['menu', 'matchEnd', 'levelEnd'].includes(game.phase); }
 
 function setScene(name) {
   scene = name;
@@ -233,7 +252,10 @@ function startCampaign(index = selectedLevel) {
   $('pause').disabled = false;
   $('level-title').textContent = `${index + 1} / ${LEVELS.length} · ${game.level.name}`;
   clearInput();
-  canvas.focus({ preventScroll: true });
+  playStory('intro', () => {
+    game.paused = false; clearInput();
+    canvas.focus({ preventScroll: true }); syncMusic();
+  });
 }
 
 function drawHeroCards() {
@@ -306,6 +328,7 @@ function showMenu() {
 }
 
 function togglePause(value) {
+  if (storyUI.active) return;
   game.pause(value);
   $('pause-menu').hidden = !game.paused;
   $('pause').querySelector('span').textContent = game.paused ? 'Продолжить' : 'Пауза';
@@ -359,6 +382,7 @@ $('fullscreen').addEventListener('click', async () => {
   } catch { $('status').textContent = 'ПОЛНЫЙ ЭКРАН НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ'; }
 });
 window.addEventListener('keydown', event => {
+  if (storyUI.active) return;
   if (event.target instanceof HTMLSelectElement || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.code === 'KeyP' || event.code === 'Escape') {
     if (!event.repeat && isActive()) { event.preventDefault(); togglePause(); }
@@ -487,6 +511,7 @@ let accumulator = 0;
 function frame(now) {
   const dt = previous ? Math.min((now - previous) / 1000, 0.1) : 0;
   previous = now;
+  storyUI.tick(dt);
   accumulator += dt;
   while (accumulator >= 1 / 60) {
     game.update(1 / 60, input());

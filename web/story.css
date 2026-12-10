@@ -1,0 +1,28 @@
+.story-mode .screen,.story-mode .campaign-map,.story-mode .touch-controls,.story-mode .extra-modes{display:none!important}
+.story{background:#142d30;color:#fff2d1;width:100%;min-width:0}
+.story-heading{display:flex;justify-content:space-between;gap:12px;padding:14px 22px;font:700 11px/1.5 monospace;letter-spacing:1.7px;border-bottom:1px solid #bdc9a746}
+.story-stage{position:relative;height:280px;display:flex;justify-content:space-around;overflow:hidden;background:linear-gradient(#14252644,#182d4077),url('./assets/adventure/stages.png') center var(--story-position)/auto 300%;isolation:isolate}
+.story[data-tone=night] .story-stage{background-blend-mode:multiply;background-color:#59649d}
+.story-light{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 100%,#ffdd8d77,transparent 65%);animation:story-light 6s ease-in-out infinite alternate}
+.story-actor{position:relative;width:40%;max-width:260px;filter:brightness(.65) saturate(.7);transform:scale(.92);transition:filter .25s,transform .25s;transform-origin:center bottom}
+.story-actor.speaking{filter:none;transform:scale(1)}
+.story-actor canvas{position:relative;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.story-reaction{position:absolute;top:12%;right:4%;color:#ffe394;text-shadow:2px 3px #183126;font:900 36px/1 monospace;transform:rotate(9deg)}
+.story-actor[data-mood=happy] .story-reaction{animation:story-star 1.4s ease-in-out infinite alternate}
+.story-scene-label{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#102725db;padding:6px 12px;border:1px solid #e7d6a166;border-radius:4px;font-size:12px;white-space:nowrap}
+.story-card{position:relative;background:#f6ebd3;color:#253a36;padding:22px 28px 18px;border-top:5px solid #c69d59;box-shadow:inset 0 0 50px #c7aa7340}
+.story-card h2{display:inline-block;margin:-38px 0 12px;padding:8px 20px;background:#b24d3b;color:#fff8dd;transform:rotate(-2deg);font:800 22px/1.2 system-ui;border:2px solid #ffe5ad}
+.story-text{font:500 20px/1.55 system-ui;margin:0 0 20px;min-height:94px;overflow-wrap:anywhere}
+.story-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.story-controls button{min-height:44px;padding:10px 15px;border:1px solid #526451;border-radius:4px;background:transparent;color:#304136;font:600 14px/1.4 system-ui;cursor:pointer}
+.story-controls .story-next{background:#254b40;color:#fff5d7;min-width:180px;margin-right:auto;border-color:#254b40}
+.story-controls button:hover{box-shadow:0 0 0 2px #b99756}
+.story-controls button:focus-visible{outline:3px solid #a54936;outline-offset:3px}
+.story-card small{display:block;margin-top:13px;font:11px/1.5 system-ui;color:#657466}
+.story-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.arcade:fullscreen.story-mode{justify-content:flex-start;overflow-y:auto}
+.arcade:fullscreen .story{max-width:1050px;flex-shrink:0}
+@keyframes story-star{to{transform:rotate(-12deg) translateY(-6px)}}
+@keyframes story-light{to{opacity:.5}}
+@media(max-width:600px){.story-stage{height:220px}.story-heading{padding:12px;font-size:9px;letter-spacing:.8px}.story-card{padding:18px 16px}.story-card h2{font-size:19px}.story-text{font-size:17px;min-height:132px}.story-controls{gap:9px}.story-controls .story-next{width:100%;margin:0}.story-controls button{flex:1;font-size:13px}.story-reaction{font-size:27px}.story-scene-label{font-size:10px;max-width:95%;white-space:normal;text-align:center}}
+@media(prefers-reduced-motion:reduce){.story *{animation:none!important;transition:none!important}}
