@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -17,6 +18,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -33,6 +36,32 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+          name: ${{ env.PAGES_ARTIFACT }}
+      - name: Wait for uploaded artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, PAGES_ARTIFACT } = process.env;
+          const url = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=${encodeURIComponent(PAGES_ARTIFACT)}`;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            const response = await fetch(url, {
+              headers: { Authorization: `Bearer ${GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+              signal: AbortSignal.timeout(10000),
+            });
+            if (!response.ok) throw new Error(`Artifact metadata request failed: HTTP ${response.status}`);
+            const { artifacts = [] } = await response.json();
+            if (artifacts.some(item => item.name === PAGES_ARTIFACT && !item.expired)) {
+              console.log('Uploaded Pages artifact is available.');
+              process.exit(0);
+            }
+            console.log(`Waiting for Pages artifact metadata (${attempt + 1}/12).`);
+            await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error('Uploaded Pages artifact is not available yet. Re-run this workflow.');
+          NODE
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
