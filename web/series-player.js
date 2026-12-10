@@ -3,6 +3,7 @@ import { SERIES_CLIPS, clipRange } from './series-clips.js';
 export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen }) {
   root.innerHTML = `<header><p class="eyebrow series-episode"></p><h2 id="series-title"></h2></header>
     <p class="series-note"></p><p class="series-status" role="status" aria-live="polite"></p>
+    <p class="series-online" hidden><a class="series-source" target="_blank" rel="noopener noreferrer">Открыть в VK Видео ↗</a><span class="series-excerpt"></span></p>
     <video class="series-video" controls playsinline preload="metadata" aria-label="Кат-сцена со звуковой дорожкой видео" hidden></video>
     <label class="series-file-label">Выбрать видео с русским дубляжом <input class="series-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>
     <p class="series-local-note">Файл проигрывается на твоём устройстве и не загружается на сайт. После обновления страницы выбери его снова.</p>
@@ -114,11 +115,17 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
       stop(); key = id; active = true; root.hidden = false; onOpen();
       $('.series-episode').textContent = clip.episode; $('#series-title').textContent = clip.title;
       $('.series-note').textContent = clip.note; $('.series-file').value = '';
+      $('.series-online').hidden = !clip.source;
+      if (clip.source) {
+        $('.series-source').href = clip.source.url;
+        $('.series-excerpt').textContent = ` · ${clip.source.note}`;
+      }
       $('.series-play').disabled = true; $('.series-range').disabled = true; video.hidden = true;
       const source = files.get(id)?.url ?? (clip.src && new URL(clip.src, import.meta.url).href);
       if (source) load(source);
+      else if (clip.source) status('Для просмотра внутри игры выбери видеофайл. Серию в VK можно открыть по ссылке выше, в новой вкладке.');
       else status('Видео с русским дубляжом ещё не добавлено. Выбери файл сцены или серии на устройстве.');
-      $('.series-file').focus({ preventScroll: true });
+      $(clip.source && !source ? '.series-source' : '.series-file').focus({ preventScroll: true });
     },
   };
 }

@@ -151,7 +151,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
     else if (['Enter', 'Space'].includes(event.code) && (!event.target.closest('button,select,input,summary') || event.target.closest('.story-next'))) {
       event.preventDefault(); if (!event.repeat) next();
     } else if (event.key === 'Tab') {
-      const buttons = [...root.querySelectorAll('button,select,input,summary,video')].filter(el => !el.matches(':disabled') && el.getClientRects().length);
+      const buttons = [...root.querySelectorAll('button,select,input,summary,video,a[href]')].filter(el => !el.matches(':disabled') && el.getClientRects().length);
       const index = buttons.indexOf(document.activeElement);
       event.preventDefault(); buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
     }

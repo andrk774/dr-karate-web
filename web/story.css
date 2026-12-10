@@ -56,3 +56,4 @@
 .series-panel :focus-visible,.story-series:focus-visible{outline:3px solid #f1c56a;outline-offset:3px}.series-controls{display:flex;flex-wrap:wrap;gap:10px}.series-controls .series-play{background:#e0bf75;color:#1f332a}
 .series-panel small{display:block;margin-top:15px;font:12px/1.5 system-ui;color:#c0cbca}
 @media(max-width:600px){.series-panel{padding:16px 12px}.series-panel h2{font-size:22px}.series-range{padding:12px}.series-controls button{flex:1;min-width:130px}.story-series{font-size:11px}}
+.series-source{color:#f1c56a}.series-excerpt{font-size:13px;color:#c0cbca}

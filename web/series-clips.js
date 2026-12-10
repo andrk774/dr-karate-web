@@ -2,7 +2,9 @@
 // Paths are relative to web/. Null means no episode footage is bundled.
 export const SERIES_CLIPS = Object.freeze({
   fighters: { title: 'Рамбл и Доктор Карате', episode: '1 сезон · 10 серия · Беги или сражайся',
-    note: 'Нужна сцена у игрового автомата с Рамблом и Доктором Карате.', src: null, start: 0, end: null },
+    note: 'Сцена у игрового автомата с Рамблом и Доктором Карате.', src: null, start: 0, end: null,
+    source: { url: 'https://vkvideo.ru/video-192371408_456243359',
+      note: 'Полная серия. Встроенный плеер VK при проверке сообщил «Видео недоступно».' } },
   pinball: { title: 'Террор перекати-поле', episode: '1 сезон · 14 серия · Бездна!',
     note: 'Нужна история Зуса о попадании в пинбол.', src: null, start: 0, end: null },
   dungeon: { title: 'Подземелья и кубики', episode: '2 сезон · 13 серия · Подземелья, подземелья и ещё подземелья',
