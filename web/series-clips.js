@@ -1,10 +1,9 @@
-// Add a prepared Russian-dubbed clip here once its video file is supplied.
-// Paths are relative to web/. Null means no episode footage is bundled.
+// Paths are relative to web/. Null means this scene has no bundled episode clip.
+// Source and edit details: docs/cutscenes.md.
 export const SERIES_CLIPS = Object.freeze({
-  fighters: { title: 'Рамбл и Доктор Карате', episode: '1 сезон · 10 серия · Беги или сражайся',
-    note: 'Сцена у игрового автомата с Рамблом и Доктором Карате.', src: null, start: 0, end: null,
-    source: { url: 'https://vkvideo.ru/video-192371408_456243359',
-      note: 'Полная серия. Встроенный плеер VK при проверке сообщил «Видео недоступно».' } },
+  fighters: { title: 'Рамбл и Доктор Карате', episode: '1 сезон · 10 серия · Боевые бойцы',
+    note: 'У игрового автомата · русский дубляж · 23 секунды. После просмотра начнётся бой.',
+    src: './assets/cutscenes/fighters-ru.mp4', poster: './assets/cutscenes/fighters-ru.jpg', start: 0, end: null },
   pinball: { title: 'Террор перекати-поле', episode: '1 сезон · 14 серия · Бездна!',
     note: 'Нужна история Зуса о попадании в пинбол.', src: null, start: 0, end: null },
   dungeon: { title: 'Подземелья и кубики', episode: '2 сезон · 13 серия · Подземелья, подземелья и ещё подземелья',

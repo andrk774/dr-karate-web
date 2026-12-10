@@ -60,7 +60,7 @@ try {
       assert.equal(await page.locator(`.map-node[data-level="${index + 1}"]`).isEnabled(), true);
       if (index === 0) await page.click('[data-hero="dipper"]');
       await page.click(`.map-node[data-level="${index + 1}"]`); await page.click('#play-level');
-      await page.click('.story-skip');
+      await page.click(index + 1 === 3 ? '.series-skip' : '.story-skip');
       await page.waitForFunction(() => window.testAdventure?.phase === 'fight');
       await page.locator('#screen').screenshot({ path: `.qa/campaign-level-${index + 2}.png` });
     }

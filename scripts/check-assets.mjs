@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { FIGHTER_ART } from '../web/fighters.js';
+import { SERIES_CLIPS } from '../web/series-clips.js';
 const root = new URL('../web/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('assets/sprites.json', root)));
 for (const [key, data] of Object.entries(manifest)) {
@@ -11,6 +12,11 @@ for (const [key, data] of Object.entries(manifest)) {
 }
 for (const file of ['narrator.js', 'adventure-story.js', 'story-effects.js', 'series-player.js', 'series-clips.js']) {
   assert.ok((await stat(new URL(file, root))).size > 0, `Empty resource: ${file}`);
+}
+for (const clip of Object.values(SERIES_CLIPS)) {
+  for (const file of [clip.src, clip.poster].filter(Boolean)) {
+    assert.ok((await stat(new URL(file, root))).size > 0, `Missing cutscene asset: ${file}`);
+  }
 }
 const required = [];
 for (let i = 0; i < 20; i++) { required.push(`0,${i}`, `4,${i}`); }

@@ -3,8 +3,8 @@ import { SERIES_CLIPS, clipRange } from './series-clips.js';
 export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen }) {
   root.innerHTML = `<header><p class="eyebrow series-episode"></p><h2 id="series-title"></h2></header>
     <p class="series-note"></p><p class="series-status" role="status" aria-live="polite"></p>
-    <p class="series-online" hidden><a class="series-source" target="_blank" rel="noopener noreferrer">Открыть в VK Видео ↗</a><span class="series-excerpt"></span></p>
     <video class="series-video" controls playsinline preload="metadata" aria-label="Кат-сцена со звуковой дорожкой видео" hidden></video>
+    <details class="series-settings"><summary>Другое видео и границы фрагмента</summary>
     <label class="series-file-label">Выбрать видео с русским дубляжом <input class="series-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>
     <p class="series-local-note">Файл проигрывается на твоём устройстве и не загружается на сайт. После обновления страницы выбери его снова.</p>
     <fieldset class="series-range" disabled><legend>Фрагмент видео</legend>
@@ -12,10 +12,10 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
       <label>Конец, секунды <input class="series-to" type="number" min="0" step="0.1" placeholder="До конца видео"></label>
       <button type="button" class="series-mark-from">Начало здесь</button><button type="button" class="series-mark-to">Конец здесь</button>
       <button type="button" class="series-apply">Применить границы</button>
-    </fieldset>
+    </fieldset></details>
     <div class="series-controls"><button type="button" class="series-play" disabled>Смотреть со звуком</button>
       <button type="button" class="series-skip">Пропустить и играть</button><button type="button" class="series-return">Игровой диалог</button></div>
-    <small>Звучит дорожка выбранного видео. Компьютерная озвучка здесь отключена. После фрагмента игра продолжится.</small>`;
+    <small>После просмотра игра продолжится. Видео можно пропустить в любой момент.</small>`;
   const $ = selector => root.querySelector(selector), video = $('.series-video');
   const files = new Map();
   let active = false, key = '', range = null, currentSource = '', played = false;
@@ -42,6 +42,9 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
   function load(source) {
     video.pause(); played = false; range = null; currentSource = source;
     $('.series-play').disabled = true; $('.series-range').disabled = true;
+    const clip = SERIES_CLIPS[key];
+    if (!files.has(key) && clip.poster) video.poster = new URL(clip.poster, import.meta.url).href;
+    else video.removeAttribute('poster');
     video.hidden = false; video.src = source; video.muted = false; video.volume = 1; video.load();
     status('Открываю видео…');
   }
@@ -65,13 +68,16 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
     range = (matching && clipRange(saved.start, saved.end, video.duration)) ||
       clipRange(local ? 0 : clip.start, local ? null : clip.end, video.duration);
     if (!range) { status('Не удалось определить длительность. Выбери другой видеофайл.'); return; }
-    $('.series-from').value = range.start; $('.series-to').value = range.end.toFixed(1);
-    // Rounded display values must not exceed the actual media duration.
-    $('.series-to').value = Math.floor(range.end * 10) / 10 || range.end;
+    $('.series-from').value = range.start;
+    // Empty means the full file, without rounding off the final picture or sound.
+    $('.series-to').value = range.end === video.duration ? '' : range.end;
     $('.series-from').max = video.duration; $('.series-to').max = video.duration;
     $('.series-range').disabled = false; $('.series-play').disabled = false;
     video.currentTime = range.start;
-    status('Видео готово. Будет звучать его собственная дорожка; выбери файл с русским дубляжом.');
+    status(local ? 'Видео готово. Нажми «Смотреть со звуком».' : 'Кат-сцена готова. Нажми «Смотреть со звуком».');
+    if (!local && !$('.series-settings').open && document.activeElement === $('.series-settings summary')) {
+      $('.series-play').focus({ preventScroll: true });
+    }
   });
   $('.series-play').addEventListener('click', async () => {
     if (!active || !apply()) return;
@@ -115,17 +121,12 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
       stop(); key = id; active = true; root.hidden = false; onOpen();
       $('.series-episode').textContent = clip.episode; $('#series-title').textContent = clip.title;
       $('.series-note').textContent = clip.note; $('.series-file').value = '';
-      $('.series-online').hidden = !clip.source;
-      if (clip.source) {
-        $('.series-source').href = clip.source.url;
-        $('.series-excerpt').textContent = ` · ${clip.source.note}`;
-      }
+      $('.series-settings').open = !clip.src;
       $('.series-play').disabled = true; $('.series-range').disabled = true; video.hidden = true;
       const source = files.get(id)?.url ?? (clip.src && new URL(clip.src, import.meta.url).href);
       if (source) load(source);
-      else if (clip.source) status('Для просмотра внутри игры выбери видеофайл. Кнопка «Открыть в VK Видео» откроет серию в новой вкладке.');
       else status('Видео с русским дубляжом ещё не добавлено. Выбери файл сцены или серии на устройстве.');
-      $(clip.source && !source ? '.series-source' : '.series-file').focus({ preventScroll: true });
+      $(clip.src ? '.series-settings summary' : '.series-file').focus({ preventScroll: true });
     },
   };
 }

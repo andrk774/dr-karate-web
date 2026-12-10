@@ -57,6 +57,45 @@ try {
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await mobile.locator('#story').screenshot({ path: '.qa/series-player-mobile.png' });
   await mobile.click('.series-skip'); assert.equal(await mobile.locator('[data-dungeon-action="gate"]').isEnabled(), true);
+
+  // Play the bundled episode excerpt through the real browser decoders.
+  // Progress is only seeded inside this isolated test context to reach the dojo.
+  await page.bringToFront();
+  await page.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'dipper', bestPages: [3, 3, 3] })));
+  await page.reload(); await page.click('#campaign-start'); await page.click('#play-level');
+  await page.waitForFunction(() => !document.querySelector('.series-play').disabled);
+  assert.equal(await page.locator('.series-settings').getAttribute('open'), null);
+  assert.equal(await page.locator('.story-audio').isVisible(), false);
+  const media = await page.locator('.series-video').evaluate(v => ({ src: v.src, duration: v.duration, poster: v.poster }));
+  assert.ok(media.src.endsWith('/assets/cutscenes/fighters-ru.mp4'));
+  assert.ok(media.poster.endsWith('/assets/cutscenes/fighters-ru.jpg'));
+  assert.ok(media.duration > 23 && media.duration < 24);
+  await page.click('.series-play');
+  await page.waitForFunction(() => { const v = document.querySelector('.series-video'); return v.currentTime > 1 && v.webkitAudioDecodedByteCount > 0; });
+  assert.equal(await page.locator('.series-video').evaluate(v => v.muted), false);
+  assert.equal(await page.locator('#screen').evaluate(el => el.inert), true);
+  await page.locator('#story').screenshot({ path: '.qa/dojo-video-desktop.png' });
+  await page.locator('#story').waitFor({ state: 'hidden', timeout: 35000 });
+  assert.equal(await page.locator('.series-video').getAttribute('src'), null);
+  assert.equal(await page.locator('#screen').evaluate(el => el.inert), false);
+
+  await mobile.bringToFront();
+  await mobile.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'mabel', bestPages: [3, 3, 3] })));
+  await mobile.reload(); await mobile.click('#campaign-start'); await mobile.click('#play-level');
+  await mobile.waitForFunction(() => !document.querySelector('.series-play').disabled);
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await mobile.locator('.series-video').evaluate(v => v.playsInline), true);
+  await mobile.locator('#story').screenshot({ path: '.qa/dojo-video-mobile.png' });
+  await mobile.click('.series-skip'); assert.equal(await mobile.locator('#story').isVisible(), false);
+
+  const offline = await browser.newPage(); watch(offline);
+  await offline.route('**/assets/cutscenes/fighters-ru.mp4', route => route.abort());
+  await offline.goto(url);
+  await offline.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'rumble', bestPages: [3, 3, 3] })));
+  await offline.reload(); await offline.click('#campaign-start'); await offline.click('#play-level');
+  await offline.waitForFunction(() => document.querySelector('.series-status').textContent.includes('не смог открыть'));
+  await offline.click('.series-return'); assert.equal(await offline.locator('.story-card').isVisible(), true);
+  await offline.click('.story-skip'); assert.equal(await offline.locator('#story').isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log('Series player QA passed: local video and audio, trimming, automatic continuation, skip, pause, invalid files, no upload and mobile. Fixture is synthetic; no episode footage was tested.');
+  console.log('Series player QA passed: bundled episode playback and audio decoding, natural ending, mobile, missing media fallback, local files, trimming, pause and skip. Voice identity was not assessed automatically.');
 } finally { await browser.close(); }

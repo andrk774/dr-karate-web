@@ -75,6 +75,8 @@ try {
   await page.bringToFront();
   await page.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'dipper', bestPages: [3, 3, 3] })));
   await page.reload(); await page.locator('#campaign-start').click(); await page.locator('#play-level').click();
+  assert.equal(await page.locator('.series-video').isVisible(), true);
+  await page.click('.series-return');
   assert.equal(await page.locator('#story-name').textContent(), 'Доктор Карате');
   assert.ok(await page.locator('.story-stage').evaluate(el => el.style.backgroundImage.includes('data:image/png')));
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));

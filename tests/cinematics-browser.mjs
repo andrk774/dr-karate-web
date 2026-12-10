@@ -68,6 +68,7 @@ try {
   await page.click('.story-map');
   await page.evaluate(() => localStorage.setItem('dr-karate-campaign-v1', JSON.stringify({ version: 1, hero: 'rumble', bestPages: [3, 3, 3] })));
   await page.reload(); await page.click('#campaign-start'); await page.click('#play-level');
+  await page.click('.series-return');
   assert.equal(await page.locator('#story').getAttribute('data-theme'), 'arcade');
   await page.locator('#story').screenshot({ path: '.qa/dojo-animated.png' });
   await page.click('.story-map');
