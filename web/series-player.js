@@ -123,7 +123,7 @@ export function createSeriesPlayer({ root, storage, onComplete, onReturn, onOpen
       $('.series-play').disabled = true; $('.series-range').disabled = true; video.hidden = true;
       const source = files.get(id)?.url ?? (clip.src && new URL(clip.src, import.meta.url).href);
       if (source) load(source);
-      else if (clip.source) status('Для просмотра внутри игры выбери видеофайл. Серию в VK можно открыть по ссылке выше, в новой вкладке.');
+      else if (clip.source) status('Для просмотра внутри игры выбери видеофайл. Кнопка «Открыть в VK Видео» откроет серию в новой вкладке.');
       else status('Видео с русским дубляжом ещё не добавлено. Выбери файл сцены или серии на устройстве.');
       $(clip.source && !source ? '.series-source' : '.series-file').focus({ preventScroll: true });
     },
