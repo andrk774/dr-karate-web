@@ -20,7 +20,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
       <div class="story-controls"><button type="button" class="story-next"></button><button type="button" class="story-skip">Пропустить сцену</button><button type="button" class="story-map">На карту</button></div>
       <small>Enter / пробел — реплика · Escape — пропустить · можно не торопиться</small>
       <div class="story-audio"><button type="button" class="story-voice" aria-pressed="false">Включить озвучку</button><button type="button" class="story-repeat">Повторить голосом</button><span class="story-voice-status" role="status"></span></div>
-      <details class="story-voice-settings"><summary>Голоса персонажей</summary><p>Русские голоса устройства с разным темпом и тембром. Это не записи актёров сериала.</p><div class="story-voice-selects"></div><label>Громкость речи <input class="story-volume" type="range" min="0" max="1" step="0.05" aria-label="Громкость речи"></label></details>
+      <details class="story-voice-settings"><summary>Голоса персонажей</summary><p>Новые игровые реплики синтезированы по образцам из видео. Можно переключиться на голоса устройства.</p><label>Озвучка <select class="story-voice-mode"><option value="generated">Голоса персонажей</option><option value="system">Голоса устройства</option></select></label><div class="story-voice-selects"></div><label>Громкость речи <input class="story-volume" type="range" min="0" max="1" step="0.05" aria-label="Громкость речи"></label></details>
     </div>`;
   const find = selector => root.querySelector(selector);
   const actors = [...root.querySelectorAll('.story-actor')];
@@ -32,13 +32,17 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
   function renderVoice() {
     const status = { off: 'Озвучка выключена', ready: 'Голос готов', loading: 'Подготовка голоса…', speaking: 'Говорит персонаж…',
       unsupported: 'Этот браузер не поддерживает озвучку.', 'no-voice': 'Русский голос не найден. Добавь его в настройках речи устройства.',
+      'missing-clip': 'Запись реплики недоступна. Можно выбрать голоса устройства.',
       error: 'Не удалось прочитать реплику. Нажми «Повторить голосом» или выбери другой голос.' };
     find('.story-voice').textContent = narrator.enabled ? 'Выключить озвучку' : 'Включить озвучку';
     find('.story-voice').setAttribute('aria-pressed', String(narrator.enabled));
     find('.story-voice').disabled = !narrator.supported;
-    find('.story-repeat').disabled = !narrator.supported || !narrator.voices.length;
+    find('.story-repeat').disabled = !narrator.canSpeak;
+    find('.story-voice-mode').value = narrator.mode;
+    find('.story-voice-selects').hidden = narrator.mode !== 'system';
     find('.story-voice-status').textContent = status[narrator.status];
-    find('.story-sr').setAttribute('aria-live', narrator.enabled && narrator.voices.length ? 'off' : 'polite');
+    find('.story-sr').setAttribute('aria-live', narrator.enabled && narrator.canSpeak &&
+      !['missing-clip', 'error'].includes(narrator.status) ? 'off' : 'polite');
     root.classList.toggle('voice-speaking', narrator.speaking);
     const signature = JSON.stringify(narrator.voices.map(v => [v.voiceURI, v.name]));
     if (signature !== voiceSignature) {
@@ -56,6 +60,7 @@ export function createStoryUI({ root, cabinet, artById, onMap, clearInput, reduc
     }
   }
   find('.story-volume').value = narrator.volume;
+  find('.story-voice-mode').addEventListener('change', event => { narrator.setMode(event.target.value); if (dialogue && narrator.enabled) narrator.speak(dialogue.line); });
   find('.story-volume').addEventListener('input', event => narrator.setVolume(Number(event.target.value)));
   find('.story-voice').addEventListener('click', () => { narrator.setEnabled(!narrator.enabled); if (dialogue && narrator.enabled) narrator.speak(dialogue.line); });
   find('.story-repeat').addEventListener('click', () => { narrator.setEnabled(true); if (dialogue) narrator.speak(dialogue.line); });

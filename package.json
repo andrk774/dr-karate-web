@@ -8,6 +8,8 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/engine.test.mjs tests/fighters.test.mjs tests/campaign.test.mjs tests/dungeon.test.mjs tests/pinball.test.mjs tests/story.test.mjs tests/narrator.test.mjs",
     "check": "node --check web/game.js && node --check web/engine.js && node --check web/fighters.js && node --check web/campaign.js && node --check web/world.js && node --check web/dungeon.js && node --check web/dungeon-ui.js && node --check web/pinball.js && node --check web/pinball-ui.js && node --check web/story.js && node --check web/story-ui.js && node --check web/adventure-story.js && node --check web/story-effects.js && node --check web/narrator.js && node --check web/series-clips.js && node --check web/series-player.js && node scripts/check-assets.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "voices:export": "node scripts/export-voice-lines.mjs",
+    "voices:pack": "node scripts/package-voices.mjs"
   }
 }

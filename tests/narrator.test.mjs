@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNarrator, VOICE_KEY, VOICE_PROFILES } from '../web/narrator.js';
 import { getAdventureStory } from '../web/adventure-story.js';
+import { voiceLineId } from '../web/voice-key.js';
 
 function fixture(initial = {}) {
   const data = new Map(Object.entries(initial)), events = {}, spoken = [];
@@ -63,4 +64,65 @@ test('extra scenes use the selected hero and preserve enemy identity', () => {
   assert.equal(getAdventureStory('pinball', 'intro').lines[2].cue, 'pull');
   assert.equal(getAdventureStory('pinball', 'won').lines[0].cue, 'escape');
   assert.throws(() => getAdventureStory('pinball', 'missing'), RangeError);
+});
+
+function audioFixture() {
+  const f = fixture(), audio = [];
+  class AudioClass {
+    constructor(src) { this.src = src; this.paused = true; audio.push(this); }
+    play() { this.paused = false; this.onplaying?.(); return Promise.resolve(); }
+    pause() { this.paused = true; }
+    removeAttribute(name) { if (name === 'src') this.src = ''; }
+    load() { this.released = true; }
+  }
+  const clips = Object.fromEntries(Object.keys(VOICE_PROFILES).map(speaker => {
+    const item = line(speaker);
+    return [voiceLineId(item), { ...item, file: `./assets/voices/ru/${speaker}.mp3` }];
+  }));
+  return { ...f, AudioClass, clips, audio };
+}
+
+test('recorded speech works without device voices, updates volume and releases finished audio', () => {
+  const f = audioFixture(); f.synth = null; f.Utterance = null;
+  const n = createNarrator(f);
+  assert.equal(n.mode, 'generated'); assert.equal(n.supported, true); assert.equal(n.canSpeak, true);
+  assert.equal(n.speak(line()), false); assert.equal(f.audio.length, 0);
+  n.setEnabled(true); assert.equal(n.speak(line()), true);
+  const a = f.audio[0], started = a.onplaying, ended = a.onended;
+  assert.equal(n.status, 'speaking'); assert.match(a.src, /assets\/voices\/ru\/dipper\.mp3$/);
+  n.setVolume(.3); assert.equal(a.volume, .3);
+  ended(); assert.equal(n.status, 'ready'); assert.equal(a.paused, true);
+  assert.equal(a.src, ''); assert.equal(a.released, true);
+  started(); ended(); assert.equal(n.status, 'ready'); assert.equal(n.speaking, false);
+});
+
+test('changing lines, modes and leaving a scene cannot overlap recordings or revive stale events', () => {
+  const f = audioFixture(), n = createNarrator(f);
+  n.setEnabled(true); n.speak(line());
+  const old = f.audio[0], ended = old.onended, failed = old.onerror, started = old.onplaying;
+  n.speak(line('mabel'));
+  assert.equal(old.paused, true); assert.equal(old.released, true);
+  ended(); failed(); started(); assert.equal(n.status, 'speaking');
+  assert.equal(f.audio[1].paused, false);
+  n.setMode('system'); assert.equal(f.audio[1].paused, true); assert.equal(n.speaking, false);
+  assert.equal(n.speak(line()), true); assert.equal(f.spoken.length, 1);
+  n.stop(); assert.equal(n.speaking, false);
+  const restored = createNarrator(f); assert.equal(restored.mode, 'system');
+  restored.setMode('generated'); restored.speak(line()); restored.setEnabled(false);
+  assert.equal(f.audio.at(-1).paused, true); assert.equal(restored.status, 'off');
+});
+
+test('missing, changed and failed recordings are reported without silently using another voice', async () => {
+  const f = audioFixture(), n = createNarrator(f); n.setEnabled(true);
+  assert.equal(n.speak({ ...line(), text: 'Новый текст' }), false); assert.equal(n.status, 'missing-clip');
+  f.clips[voiceLineId(line())].text = 'Outdated';
+  assert.equal(n.speak(line()), false); assert.equal(n.status, 'missing-clip');
+  assert.equal(f.spoken.length, 0); assert.equal(f.audio.length, 0);
+  f.AudioClass.prototype.play = function () { return Promise.reject(new Error('Blocked')); };
+  assert.equal(n.speak(line('mabel')), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(n.status, 'error'); assert.equal(f.audio[0].released, true);
+  f.AudioClass.prototype.play = function () { this.onplaying(); return Promise.resolve(); };
+  n.speak(line('mabel')); f.audio.at(-1).onerror();
+  assert.equal(n.status, 'error'); n.stop();
 });

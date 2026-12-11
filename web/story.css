@@ -57,3 +57,5 @@
 .series-panel small{display:block;margin-top:15px;font:12px/1.5 system-ui;color:#c0cbca}
 @media(max-width:600px){.series-panel{padding:16px 12px}.series-panel h2{font-size:22px}.series-range{padding:12px}.series-controls button{flex:1;min-width:130px}.story-series{font-size:11px}}
 .series-settings{margin:16px 0;color:#c0cbca}.series-settings summary{cursor:pointer;padding:10px 0;font:14px system-ui}.series-settings[open]{padding-bottom:8px}
+.story-voice-settings>label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.story-voice-mode{max-width:100%;padding:8px;background:#fff7e3;color:#243c34;border:1px solid #a69b7b;border-radius:4px;font:14px system-ui}

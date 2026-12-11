@@ -1,0 +1,5 @@
+# Install CUDA-enabled torch/torchaudio first (see docs/voices.md).
+qwen-tts==0.1.1
+faster-whisper==1.2.1
+# PyAV 19 removed metadata_errors, still used by faster-whisper 1.2.1.
+av==16.0.1

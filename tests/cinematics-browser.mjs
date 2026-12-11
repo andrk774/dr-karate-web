@@ -11,6 +11,7 @@ const watch = p => {
 };
 // Deterministic speech events test UI integration, not acoustic quality.
 const speechMock = () => {
+  if (!localStorage.getItem('dr-karate-voices-v1')) localStorage.setItem('dr-karate-voices-v1', JSON.stringify({ version: 1, mode: 'system' }));
   window.voiceCalls = []; window.voiceCancels = 0;
   const synth = new EventTarget();
   synth.getVoices = () => [{ name: 'Pavel', voiceURI: 'pavel', lang: 'ru-RU', localService: true },
@@ -85,6 +86,7 @@ try {
 
   const noVoice = await browser.newPage(); watch(noVoice);
   await noVoice.addInitScript(() => {
+    localStorage.setItem('dr-karate-voices-v1', JSON.stringify({ version: 1, mode: 'system' }));
     Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [], cancel() {}, addEventListener() {} } });
   });
   await noVoice.goto(url); await noVoice.click('#pinball-start');
