@@ -4,3 +4,24 @@
 @media(max-width:760px){.page{padding:0 18px}.masthead{height:82px}.edition-number{display:none}.edition{font-size:8px;letter-spacing:.2px}.brand{font-size:17px}.brand small{font-size:7px}.seal{width:37px;height:37px;font-size:25px}.intro{padding:27px 0 23px}.intro-note{display:none}h1{font-size:34px;letter-spacing:-1.5px}.eyebrow{font-size:8px}.arcade{padding:0 6px}.cabinet-top{height:49px;padding:0 5px}.cabinet-label{font-size:8px;letter-spacing:0;gap:6px}.cabinet-label .slash,.cabinet-label #scene-label{display:none}.settings{gap:6px}.sound span{display:none}.segmented button{padding:4px 10px}.overlay{padding:5% 6%}.overlay h2{font-size:44px;margin:10px 0}.overlay p{font-size:13px;margin-bottom:12px}.menu-eyebrow{font-size:14px}.menu-eyebrow span{font-size:7px}.primary{padding:12px 16px;font-size:12px;min-width:170px}.start-options{margin-bottom:10px;font-size:10px}.menu-hint{font-size:8px;margin-top:12px;letter-spacing:0}.guide{grid-template-columns:1fr;gap:25px;padding:30px 0}.guide-heading{display:grid;grid-template-columns:1fr 1fr}.guide-heading .eyebrow{grid-column:1/-1}.guide-heading h2{font-size:25px}.guide-heading p:last-child{font-size:10px}.control-guide{gap:20px}.cabinet-bottom{padding:0 5px}.cabinet-bottom>div{gap:14px}.cabinet-bottom p{font-size:8px}.cabinet-bottom button span{font-size:9px}.cabinet-bottom kbd{display:none}.hud{grid-template-columns:1fr 45px 1fr;gap:9px;top:6%}.fighter-label{font-size:9px;margin-bottom:5px;letter-spacing:0}.fighter-label b{font-size:6px;margin:0 2px}.health{height:10px}.timer>span{font-size:29px}.timer small{font-size:6px;letter-spacing:0}.rounds{margin-top:6px}.rounds i{height:5px;width:5px}footer{font-size:8px;flex-wrap:wrap;gap:12px;padding:20px 0;position:relative}footer>span:nth-child(2){width:100%;font-size:8px}.footer-kanji{position:absolute;right:0;top:15px}.compact p{font-size:12px;margin-bottom:14px}.compact h2{font-size:34px;margin:13px 0}.compact .primary{padding:10px 15px}.text-button{padding:12px}}
 @media(max-width:480px){.page{padding:0 12px}.edition{font-size:7px}.brand{gap:9px}h1{font-size:30px;max-width:290px}.intro .eyebrow{font-size:7px;letter-spacing:1.2px}.screen{aspect-ratio:4/3}canvas{object-fit:contain}.overlay h2{font-size:38px}.overlay p{font-size:13px}.overlay{padding-left:7%}.menu-eyebrow{font-size:12px}.menu-hint{font-size:7px}.primary{padding:12px 15px}.control-guide{column-gap:8px}.control-item kbd{min-width:22px;font-size:9px;padding:5px}.key-label{font-size:7px;margin-right:4px}.touch-controls{display:flex}.touch-controls button{min-width:43px;min-height:47px}.cabinet-bottom p{font-size:7px;letter-spacing:.5px}.cabinet-bottom>div{gap:10px}.cabinet-bottom button span{font-size:8px}.compact p{max-width:240px}.arcade:fullscreen .screen{aspect-ratio:16/9}.arcade:fullscreen canvas{object-fit:contain}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Enamel cabinet. Keep the arena and touch controls in their own layers. */
+.arcade:not(:fullscreen) {
+  background:linear-gradient(130deg,#36433e,#16221f 56%,#22332d);
+  box-shadow:inset 0 1px #ffffff36,inset 0 -4px #0f1e1b,0 3px 0 #38372e,0 17px 28px #30322435;
+}
+.arcade .screen {
+  outline:1px solid #9b9c7c55;
+  box-shadow:0 0 0 3px #0f1917,0 2px 0 4px #e5d79b26;
+}
+.arcade .screen::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 43%,transparent 60%,#03120e35 100%);
+  box-shadow:inset 0 0 10px #02160e52;
+}
+.cabinet-top .live-dot,.cabinet-bottom .status-dot {box-shadow:0 0 7px #f2c767ab}
+.arcade [data-hero][aria-pressed="true"] {outline:2px solid #ffbc55;outline-offset:2px}
+.arcade button:focus-visible{outline:3px solid #ffda79;outline-offset:2px}
+@media (prefers-contrast:more),(forced-colors:active) {
+  .arcade .screen::after {display:none}
+}
