@@ -1,4 +1,5 @@
 import { Game, FLOOR } from './engine.js';
+import { bindPageLifecycle } from './page-lifecycle.js';
 import { loadFighterArt, drawFighterSprite } from './fighters.js';
 import { HEROES, LEVELS, CampaignProgress, AdventureGame } from './campaign.js';
 import { loadWorldArt, drawWorldBackground, drawWorldObjects } from './world.js';
@@ -408,11 +409,11 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keyboard.delete(event.code));
-window.addEventListener('blur', () => { clearInput(); if (isActive()) togglePause(true); });
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearInput(); if (isActive()) togglePause(true); }
-  syncMusic();
-});
+bindPageLifecycle(window, document, () => {
+  clearInput();
+  if (isActive()) togglePause(true);
+  music.pause();
+}, syncMusic);
 document.querySelectorAll('[data-control]').forEach(button => {
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
